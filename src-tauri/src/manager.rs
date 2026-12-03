@@ -7,7 +7,7 @@ use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 
 const CONTROL_DIRECTORY_MODE: u32 = 0o700;
@@ -198,6 +198,10 @@ impl DesktopManager {
             }
         }
         if !stopped {
+            if let Some(child) = self.child.as_mut() {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
             return Err("managed daemon did not stop within 12 seconds".to_owned());
         }
         if let Some(child) = self.child.as_mut() {
@@ -216,6 +220,14 @@ impl DesktopManager {
         self.runtime.ready = false;
         self.allow_exit = true;
         Ok(())
+    }
+
+    pub fn allow_forced_exit(&mut self) {
+        if let Some(child) = self.child.as_mut() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+        self.allow_exit = true;
     }
 
     pub fn exit_is_allowed(&self) -> bool {
@@ -431,8 +443,11 @@ fn read_desktop_info(binary: &Path) -> Result<DesktopInfo, String> {
     if !output.status.success() {
         return Err("bundled Gloamy could not load its configuration".to_owned());
     }
-    serde_json::from_slice(&output.stdout)
-        .map_err(|_| "bundled Gloamy returned invalid desktop connection settings".to_owned())
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .rev()
+        .find_map(|line| serde_json::from_str(line.trim()).ok())
+        .ok_or_else(|| "bundled Gloamy returned invalid desktop connection settings".to_owned())
 }
 
 fn control_socket_path() -> PathBuf {
@@ -619,7 +634,15 @@ fn save_keep_running(path: &Path, keep_running: bool) -> Result<(), String> {
         .ok_or_else(|| "desktop preference path has no parent directory".to_owned())?;
     ensure_private_preferences_directory(parent)?;
 
-    let temporary = path.with_file_name(format!(".desktop-preferences-{}.tmp", std::process::id()));
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    let temporary = path.with_file_name(format!(
+        ".desktop-preferences-{}-{nonce}.tmp",
+        std::process::id()
+    ));
+    let _ = fs::remove_file(&temporary);
     let bytes = serde_json::to_vec(&serde_json::json!({
         "keep_daemon_running": keep_running,
     }))
@@ -688,6 +711,9 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir(&root).unwrap();
         let path = root.join("desktop-preferences.json");
+        let stale_temp =
+            root.join(format!(".desktop-preferences-{}.tmp", std::process::id()));
+        fs::write(&stale_temp, b"stale").unwrap();
 
         assert!(!load_keep_running(&path).unwrap());
         save_keep_running(&path, true).unwrap();
@@ -772,5 +798,34 @@ mod tests {
         .unwrap();
 
         assert_eq!(response.gateway_version, None);
+    }
+
+    #[test]
+    fn desktop_info_accepts_json_after_backend_startup_logs() {
+        let root = std::env::temp_dir().join(format!(
+            "gloamy-desktop-info-test-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&root).unwrap();
+        let binary = root.join("gloamy");
+        fs::write(
+            &binary,
+            r##"#!/bin/sh
+printf '%s\n' '2026-11-15T13:08:30.619388Z  INFO gloamy::config::schema: Config loaded path=/home/example/.gloamy/config.toml source="default" initialized=false'
+printf '%s\n' '{"gateway_host":"127.0.0.1","gateway_port":42617}'
+"##,
+        )
+        .unwrap();
+        fs::set_permissions(&binary, fs::Permissions::from_mode(0o700)).unwrap();
+
+        let info = read_desktop_info(&binary).unwrap();
+
+        assert_eq!(info.gateway_host, "127.0.0.1");
+        assert_eq!(info.gateway_port, 42617);
+        fs::remove_dir_all(root).unwrap();
     }
 }
