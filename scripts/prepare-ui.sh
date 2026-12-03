@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)"
-SOURCE="$REPO_ROOT/ui"
+SOURCE="${UI_SOURCE_DIR:-$REPO_ROOT/ui}"
 BUILD_UI="$REPO_ROOT/.desktop-build/ui"
 
 if [[ ! -f "$SOURCE/.git" && ! -d "$SOURCE/.git" ]]; then
@@ -18,11 +18,6 @@ fi
 rm -rf "$BUILD_UI"
 mkdir -p "$BUILD_UI"
 git -C "$SOURCE" archive HEAD | tar -x -C "$BUILD_UI"
-(cd "$BUILD_UI" && patch --batch --silent -p1 -i "$REPO_ROOT/patches/ui-desktop.patch")
-mkdir -p "$BUILD_UI/src/lib"
-cp "$REPO_ROOT/overlays/desktop.ts" "$BUILD_UI/src/lib/desktop.ts"
-mkdir -p "$BUILD_UI/tests/unit"
-cp "$REPO_ROOT/overlays/tests/unit/desktop.spec.ts" "$BUILD_UI/tests/unit/desktop.spec.ts"
 ln -s "$SOURCE/node_modules" "$BUILD_UI/node_modules"
 
 case "${1:-build}" in

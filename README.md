@@ -28,9 +28,9 @@ pnpm --dir ui install --frozen-lockfile
 pnpm tauri:dev
 ```
 
-The build copies the pinned UI submodule into an ignored working directory and
-applies the desktop-owned `patches/ui-desktop.patch` overlay there. It leaves
-the submodule checkout clean. The build script downloads the host-matching
+The build stages the pinned UI submodule into an ignored working directory (leaving
+the submodule checkout clean) and builds it directly with runtime-guarded desktop
+IPC support. The build script downloads the host-matching
 daemon binary from backend release `v0.2.2`, verifies it against `SHA256SUMS`,
 and stages it as a Tauri resource. For local development against a locally built daemon, set
 `GLOAMY_SIDECAR_PATH=/absolute/path/to/gloamy`.
