@@ -3,7 +3,7 @@
 Gloamy Desktop is a Tauri 2 application for macOS Apple Silicon and Linux. It
 uses the browser UI in the pinned [`ui`](ui) submodule and manages a bundled
 Gloamy daemon built and released by the
-[backend repository](https://github.com/averyfreeman/gloamy-app-server-oauth2).
+[backend repository](https://github.com/averyfreeman/gloamy-backend).
 
 The desktop app and browser UI are separate projects. The desktop repository
 pins an exact web UI commit, so updating the desktop frontend is an explicit
@@ -21,8 +21,8 @@ submodule change.
 ## Checkout and build
 
 ```bash
-git clone --recurse-submodules https://github.com/averyfreeman/gloamy-fork-desktop-ui.git
-cd gloamy-fork-desktop-ui
+git clone --recurse-submodules https://github.com/averyfreeman/gloamy-frontend-desktop.git
+cd gloamy-frontend-desktop
 pnpm install --frozen-lockfile
 pnpm --dir ui install --frozen-lockfile
 pnpm tauri:dev

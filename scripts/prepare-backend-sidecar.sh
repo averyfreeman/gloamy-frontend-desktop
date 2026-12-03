@@ -5,7 +5,7 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)"
 RESOURCE_DIR="$REPO_ROOT/src-tauri/resources"
 DESTINATION="$RESOURCE_DIR/gloamy"
-BACKEND_REPOSITORY="averyfreeman/gloamy-app-server-oauth2"
+BACKEND_REPOSITORY="averyfreeman/gloamy-backend"
 BACKEND_VERSION="$(tr -d '[:space:]' < "$REPO_ROOT/backend-version.txt")"
 TARGET="$(rustc --print host-tuple)"
 
