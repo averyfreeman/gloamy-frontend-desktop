@@ -428,6 +428,23 @@ fn resolve_daemon_binary(app: &AppHandle) -> Result<PathBuf, String> {
     if cfg!(debug_assertions) && development.is_file() {
         return Ok(development);
     }
+
+    if let Some(path_var) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path_var) {
+            let candidate = dir.join("gloamy");
+            if candidate.is_file() {
+                return Ok(candidate);
+            }
+        }
+    }
+
+    if let Some(home) = std::env::var_os("HOME") {
+        let cargo_bin = PathBuf::from(home).join(".cargo").join("bin").join("gloamy");
+        if cargo_bin.is_file() {
+            return Ok(cargo_bin);
+        }
+    }
+
     Err("bundled Gloamy daemon binary is missing".to_owned())
 }
 

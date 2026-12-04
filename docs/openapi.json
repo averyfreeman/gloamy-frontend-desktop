@@ -1,0 +1,548 @@
+{
+  "components": {
+    "schemas": {
+      "ChatRequest": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "thread_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
+      "ChatResponse": {
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "response": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LoginRequest": {
+        "properties": {
+          "client": {
+            "default": "client",
+            "description": "Client label: cli, web, mobile-android, mobile-ios.",
+            "type": "string"
+          },
+          "ttl_secs": {
+            "default": 86400,
+            "description": "Session lifetime in seconds (60..7776000).",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "LoginResponse": {
+        "properties": {
+          "client": {
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "paired": {
+            "type": "boolean"
+          },
+          "token": {
+            "type": "string"
+          },
+          "ttl_secs": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paired",
+          "token",
+          "expires_at",
+          "ttl_secs",
+          "client"
+        ],
+        "type": "object"
+      },
+      "SessionResponse": {
+        "properties": {
+          "authenticated": {
+            "type": "boolean"
+          },
+          "client": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ttl_secs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "authenticated"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "pairingCode": {
+        "in": "header",
+        "name": "X-Pairing-Code",
+        "type": "apiKey"
+      },
+      "sessionCookie": {
+        "in": "cookie",
+        "name": "gloamy_session",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "Headless REST, WebSocket, and SSE API for the Gloamy autonomous agent runtime.",
+    "title": "Gloamy Desktop \u2014 Consumer & Sidecar OpenAPI Reference",
+    "version": "0.2.2",
+    "x-gloamy-component": "gloamy-frontend-desktop",
+    "x-gloamy-baseline-repo": "averyfreeman/gloamy-backend",
+    "x-gloamy-parity-summary": {
+      "implemented": 17,
+      "missing": 5,
+      "total": 22,
+      "tauri_ipc_commands": 4
+    }
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            },
+            "description": "Session issued"
+          }
+        },
+        "security": [
+          {
+            "pairingCode": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Handshake login via X-Pairing-Code or Bearer token; returns scoped session token and Set-Cookie",
+        "x-gloamy-parity": "missing",
+        "x-gloamy-transport": "unwired"
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Logged out"
+          }
+        },
+        "summary": "Revoke active session token and clear session cookie",
+        "x-gloamy-parity": "missing",
+        "x-gloamy-transport": "unwired"
+      }
+    },
+    "/api/auth/session": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "Session metadata"
+          }
+        },
+        "summary": "Inspect current authenticated session",
+        "x-gloamy-parity": "missing",
+        "x-gloamy-transport": "unwired"
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            },
+            "description": "Agent response"
+          }
+        },
+        "summary": "Send a single-turn chat prompt to the agent",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/config": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Config JSON"
+          }
+        },
+        "summary": "Get sanitized runtime config",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      },
+      "put": {
+        "responses": {
+          "200": {
+            "description": "Updated"
+          }
+        },
+        "summary": "Update runtime config",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/cost": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Cost JSON"
+          }
+        },
+        "summary": "Usage & cost summary",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/cost/timeline": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Timeline JSON"
+          }
+        },
+        "summary": "Cost timeline series",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/cron": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Cron jobs"
+          }
+        },
+        "summary": "List scheduled jobs",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Created"
+          }
+        },
+        "summary": "Create a scheduled job",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/cron/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          }
+        },
+        "summary": "Delete a scheduled job",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/events": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "observability",
+            "schema": {
+              "enum": [
+                "on",
+                "off"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/event-stream"
+          },
+          "204": {
+            "description": "Observability stream disabled"
+          }
+        },
+        "summary": "Opt-in SSE observability stream (pass ?observability=off to suppress)",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/history": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "History list"
+          }
+        },
+        "summary": "List recent conversation threads",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/memory": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Memory entries"
+          }
+        },
+        "summary": "List memory entries",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Stored"
+          }
+        },
+        "summary": "Store a memory entry",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/memory/{key}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          }
+        },
+        "summary": "Delete a memory entry by key",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OpenAPI JSON"
+          }
+        },
+        "security": [],
+        "summary": "OpenAPI 3.1 specification document",
+        "x-gloamy-parity": "missing",
+        "x-gloamy-transport": "unwired"
+      }
+    },
+    "/api/session/{thread_id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thread messages"
+          }
+        },
+        "summary": "Fetch messages for a specific thread",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/api/status": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Status JSON"
+          }
+        },
+        "summary": "Runtime & provider status",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/health": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Gateway health status"
+          }
+        },
+        "security": [],
+        "summary": "Liveness & pairing status",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/pair": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Paired token returned"
+          },
+          "403": {
+            "description": "Invalid pairing code"
+          }
+        },
+        "security": [
+          {
+            "pairingCode": []
+          }
+        ],
+        "summary": "Exchange one-time 6-digit pairing code for a persistent bearer token",
+        "x-gloamy-parity": "implemented",
+        "x-gloamy-transport": "embedded-web-ui"
+      }
+    },
+    "/ws/chat": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "Switching Protocols to WebSocket"
+          }
+        },
+        "summary": "WebSocket bidirectional chat stream (auth via ?token=, Bearer header, or session cookie)",
+        "x-gloamy-parity": "missing",
+        "x-gloamy-transport": "unwired"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    },
+    {
+      "sessionCookie": []
+    }
+  ],
+  "servers": [
+    {
+      "description": "Local default gateway",
+      "url": "http://127.0.0.1:42617"
+    }
+  ],
+  "x-tauri-ipc": [
+    {
+      "command": "get_daemon_status",
+      "sourceFile": "src-tauri/src/main.rs"
+    },
+    {
+      "command": "get_keep_daemon_running",
+      "sourceFile": "src-tauri/src/main.rs"
+    },
+    {
+      "command": "request_pairing_code",
+      "sourceFile": "src-tauri/src/main.rs"
+    },
+    {
+      "command": "set_keep_daemon_running",
+      "sourceFile": "src-tauri/src/main.rs"
+    }
+  ]
+}
