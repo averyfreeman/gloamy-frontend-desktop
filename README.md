@@ -67,5 +67,4 @@ The CI matrix builds the app natively for:
 - `x86_64-unknown-linux-gnu`
 - `aarch64-unknown-linux-gnu`
 
-See the [desktop guides](docs/i18n/README.md) for operational and recovery
-details in the supported locales.
+See the [desktop guide](docs/desktop-app.md) for operational and recovery details.

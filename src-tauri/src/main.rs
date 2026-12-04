@@ -1,4 +1,5 @@
 mod manager;
+mod socket;
 
 use manager::{DesktopManager, DesktopRuntime, DesktopState};
 use std::sync::Mutex;
