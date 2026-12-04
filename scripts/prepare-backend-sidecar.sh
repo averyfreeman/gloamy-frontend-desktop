@@ -56,7 +56,31 @@ else
 fi
 
 VERSION_OUTPUT="$("$DESTINATION" --version)"
-if [[ "$VERSION_OUTPUT" != *"$BACKEND_VERSION"* ]]; then
-  echo "sidecar version does not match pinned backend version $BACKEND_VERSION" >&2
-  exit 1
+SIDECAR_VERSION="$(printf '%s\n' "$VERSION_OUTPUT" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+
+if [[ -z "${GLOAMY_SIDECAR_PATH:-}" || "${GLOAMY_STRICT_SIDECAR_VERSION:-0}" == "1" ]]; then
+  if [[ "$VERSION_OUTPUT" != *"$BACKEND_VERSION"* ]]; then
+    echo "sidecar version ($VERSION_OUTPUT) does not match pinned backend version $BACKEND_VERSION" >&2
+    exit 1
+  fi
+else
+  PINNED_MINOR="${BACKEND_VERSION%.*}"
+  SIDECAR_MINOR="${SIDECAR_VERSION%.*}"
+  if [[ -z "$SIDECAR_VERSION" ]]; then
+    if [[ "${GLOAMY_ALLOW_SIDECAR_MISMATCH:-0}" == "1" ]]; then
+      echo "[WARN] could not parse sidecar version from '$VERSION_OUTPUT' (pinned $BACKEND_VERSION); continuing due to GLOAMY_ALLOW_SIDECAR_MISMATCH=1" >&2
+    else
+      echo "could not parse sidecar version from '$VERSION_OUTPUT' (pinned $BACKEND_VERSION); set GLOAMY_ALLOW_SIDECAR_MISMATCH=1 to override" >&2
+      exit 1
+    fi
+  elif [[ "$SIDECAR_MINOR" != "$PINNED_MINOR" ]]; then
+    if [[ "${GLOAMY_ALLOW_SIDECAR_MISMATCH:-0}" == "1" ]]; then
+      echo "[WARN] local sidecar version $SIDECAR_VERSION differs in major.minor from pinned $BACKEND_VERSION; continuing due to GLOAMY_ALLOW_SIDECAR_MISMATCH=1" >&2
+    else
+      echo "local sidecar version $SIDECAR_VERSION is incompatible with pinned backend version $BACKEND_VERSION (expected $PINNED_MINOR.x; set GLOAMY_ALLOW_SIDECAR_MISMATCH=1 to override)" >&2
+      exit 1
+    fi
+  elif [[ "$SIDECAR_VERSION" != "$BACKEND_VERSION" ]]; then
+    echo "[WARN] local sidecar version $SIDECAR_VERSION differs on patch from pinned backend-version.txt ($BACKEND_VERSION); allowing compatible $PINNED_MINOR.x build" >&2
+  fi
 fi
